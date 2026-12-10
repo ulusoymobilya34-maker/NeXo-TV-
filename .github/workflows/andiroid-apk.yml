@@ -56,15 +56,22 @@ jobs:
           fi
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
           echo "Found Android Gradle project at: $PROJECT_DIR"
+          if [ ! -f "$PROJECT_DIR/gradle.properties" ] || ! grep -q "android.useAndroidX=true" "$PROJECT_DIR/gradle.properties"; then
+            {
+              echo "org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8"
+              echo "android.useAndroidX=true"
+              echo "android.nonTransitiveRClass=true"
+            } >> "$PROJECT_DIR/gradle.properties"
+          fi
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Build Debug APK
         working-directory: ${{ steps.locate.outputs.project_dir }}
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle assembleDebug -Pandroid.useAndroidX=true --no-daemon --stacktrace
 
       - name: Build Unsigned Release APK
         working-directory: ${{ steps.locate.outputs.project_dir }}
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle assembleRelease -Pandroid.useAndroidX=true --no-daemon --stacktrace
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
